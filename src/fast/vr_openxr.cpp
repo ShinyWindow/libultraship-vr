@@ -380,6 +380,8 @@ static struct {
     bool refresh_rate_supported;
     std::vector<float> refresh_rates;
     float refresh_rate_applied;
+    // XR_BD_controller_interaction (Pico): needed for /interaction_profiles/bytedance/* bindings.
+    bool bd_controller_supported;
     float view_fade_target;
     float view_fade_current;
 
@@ -889,6 +891,29 @@ static bool setup_input() {
 
     // Oculus Touch (Quest / Rift) — the most common.
     suggest("/interaction_profiles/oculus/touch_controller",
+            { { xr.grip_pose_action, path("/user/hand/left/input/grip/pose") },
+              { xr.grip_pose_action, path("/user/hand/right/input/grip/pose") },
+              { xr.aim_pose_action, path("/user/hand/left/input/aim/pose") },
+              { xr.aim_pose_action, path("/user/hand/right/input/aim/pose") },
+              { xr.trigger_action, path("/user/hand/left/input/trigger/value") },
+              { xr.trigger_action, path("/user/hand/right/input/trigger/value") },
+              { xr.squeeze_action, path("/user/hand/left/input/squeeze/value") },
+              { xr.squeeze_action, path("/user/hand/right/input/squeeze/value") },
+              { xr.thumbstick_action, path("/user/hand/left/input/thumbstick") },
+              { xr.thumbstick_action, path("/user/hand/right/input/thumbstick") },
+              { xr.thumbstick_click_action, path("/user/hand/left/input/thumbstick/click") },
+              { xr.thumbstick_click_action, path("/user/hand/right/input/thumbstick/click") },
+              { xr.primary_action, path("/user/hand/left/input/x/click") },
+              { xr.primary_action, path("/user/hand/right/input/a/click") },
+              { xr.secondary_action, path("/user/hand/left/input/y/click") },
+              { xr.secondary_action, path("/user/hand/right/input/b/click") },
+              { xr.menu_action, path("/user/hand/left/input/menu/click") },
+              { xr.haptic_action, path("/user/hand/left/output/haptic") },
+              { xr.haptic_action, path("/user/hand/right/output/haptic") } });
+
+    // Pico 4 (XR_BD_controller_interaction): same layout as Touch. The right-hand flat button is the
+    // system/home button, reserved by the OS. Harmless error log on runtimes without the extension.
+    suggest("/interaction_profiles/bytedance/pico4_controller",
             { { xr.grip_pose_action, path("/user/hand/left/input/grip/pose") },
               { xr.grip_pose_action, path("/user/hand/right/input/grip/pose") },
               { xr.aim_pose_action, path("/user/hand/left/input/aim/pose") },
@@ -1822,6 +1847,7 @@ static bool vr_create_instance(const char* required_ext, const char* api_name, c
     xr.color_scale_supported = false;
     xr.perf_settings_supported = false;
     xr.refresh_rate_supported = false;
+    xr.bd_controller_supported = false;
     {
         bool required_offered = false;
         uint32_t ext_count = 0;
@@ -1840,6 +1866,9 @@ static bool vr_create_instance(const char* required_ext, const char* api_name, c
             }
             if (strcmp(p.extensionName, XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME) == 0) {
                 xr.refresh_rate_supported = true;
+            }
+            if (strcmp(p.extensionName, "XR_BD_controller_interaction") == 0) {
+                xr.bd_controller_supported = true;
             }
             if (strcmp(p.extensionName, required_ext) == 0) {
                 required_offered = true;
@@ -1865,6 +1894,9 @@ static bool vr_create_instance(const char* required_ext, const char* api_name, c
     }
     if (xr.refresh_rate_supported) {
         extensions.push_back(XR_FB_DISPLAY_REFRESH_RATE_EXTENSION_NAME);
+    }
+    if (xr.bd_controller_supported) {
+        extensions.push_back("XR_BD_controller_interaction");
     }
 #ifdef __ANDROID__
     extensions.push_back(XR_KHR_ANDROID_CREATE_INSTANCE_EXTENSION_NAME);
